@@ -3,5 +3,8 @@
   "name": "qr-file-transfer",
   "compatibility_date": "2026-12-17",
   // Static files only, no Worker code runs. Response headers are in public/_headers.
+  // Keep the workers.dev address next to the custom domain.
+  "workers_dev": true,
+  "routes": [{ "pattern": "qr.kevincode.space", "custom_domain": true }],
   "assets": { "directory": "./dist" }
 }
