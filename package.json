@@ -1,0 +1,38 @@
+{
+  "name": "qr-file-transfer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Send files up to 10 MB from a screen to a camera with animated QR codes",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "build:wasm": "node scripts/build-wasm.ts",
+    "bench:loss": "node scripts/bench-loss.ts",
+    "bench:camera": "node scripts/bench-camera.ts",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^26.6.12",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  }
+}

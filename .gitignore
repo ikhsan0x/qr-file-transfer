@@ -1,0 +1,8 @@
+node_modules/
+dist/
+codec/target/
+.wrangler/
+test-results/
+playwright-report/
+*.y4m
+.DS_Store
