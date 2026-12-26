@@ -3,6 +3,7 @@
 import { Assembler } from '../lib/assembler.ts';
 import { Codec, SYMBOL_SIZE, type Packet } from '../lib/codec/codec.ts';
 import { unpackContainer, type FileInfo } from '../lib/container.ts';
+import { packerModule } from '../lib/modules.ts';
 import { deleteTransfer, loadChunks, saveProgress, transferKey } from '../lib/storage.ts';
 import type { WorkerScope } from '../lib/worker-scope.ts';
 
@@ -19,6 +20,7 @@ export type AssembleReply =
       containerLength: number;
     }
   | { type: 'other-transfer' }
+  | { type: 'too-new' }
   | { type: 'rebuilding' }
   | { type: 'done'; info: FileInfo; file: ArrayBuffer }
   | { type: 'damaged' };
@@ -91,6 +93,11 @@ async function handle(packets: Packet[]): Promise<void> {
     }
     lastPacketAt = performance.now();
     current!.add(packet.esi, packet.symbols);
+    if (current!.isTooNew) {
+      finished = true;
+      reply({ type: 'too-new' });
+      return;
+    }
     if (current!.ready) await finish(current!);
   }
   report();
@@ -109,7 +116,7 @@ async function finish(transfer: Assembler): Promise<void> {
   }
   if (!container) return;
 
-  const result = await unpackContainer(container);
+  const result = await unpackContainer(container, packerModule);
   const key = transferKey(transfer.transferId, transfer.length);
   if (typeof result === 'string') {
     // Something slipped past the checksums. Nothing here can be trusted any more.
@@ -125,6 +132,13 @@ async function finish(transfer: Assembler): Promise<void> {
   await deleteTransfer(key).catch(() => {});
 }
 
+/** Shows up on the page as an error of this worker. What was received stays on disk. */
+function giveUp(error: unknown): void {
+  save();
+  finished = true;
+  reportError(error);
+}
+
 scope.onmessage = async ({ data }: MessageEvent<AssembleRequest>) => {
   if (data.type === 'save') {
     save();
@@ -137,7 +151,7 @@ scope.onmessage = async ({ data }: MessageEvent<AssembleRequest>) => {
   queue = ready;
   for (const port of data.ports) {
     port.onmessage = ({ data: packets }: MessageEvent<Packet[]>) => {
-      queue = queue.then(() => handle(packets));
+      queue = queue.then(() => handle(packets)).catch(giveUp);
     };
   }
   setInterval(save, SAVE_EVERY_MS);

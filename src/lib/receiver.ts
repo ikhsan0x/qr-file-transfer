@@ -25,6 +25,8 @@ export interface ReceiverEvents {
   rebuilding(): void;
   done(info: FileInfo, file: ArrayBuffer): void;
   damaged(): void;
+  /** The sender uses a newer version of this page. */
+  tooNew(): void;
   failed(error: unknown): void;
 }
 
@@ -191,6 +193,9 @@ export class Receiver {
       case 'done':
         this.stop();
         this.#events.done(message.info, message.file);
+        break;
+      case 'too-new':
+        this.#events.tooNew();
         break;
       case 'damaged':
         this.#events.damaged();

@@ -17,6 +17,7 @@
     "build:wasm": "node scripts/build-wasm.ts",
     "bench:loss": "node scripts/bench-loss.ts",
     "bench:camera": "node scripts/bench-camera.ts",
+    "bench:pack": "node scripts/bench-pack.ts",
     "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {

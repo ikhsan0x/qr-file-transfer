@@ -1,6 +1,6 @@
 # Measurements
 
-Taken on December 26, 2026 on a cloud machine with 4 virtual cores (Xeon, 2.1 GHz), Chromium 158 without a GPU. All test files are random bytes, which do not compress.
+Taken on December 26, 2026 on a cloud machine with 4 virtual cores (Xeon, 2.1 GHz), Chromium 158 without a GPU. All test files are random bytes, which do not compress. [COMPRESSION.md](COMPRESSION.md) has the numbers for real files.
 
 **Everything here is simulated.** `scripts/camera.ts` films the sender's frames with a pretend phone camera, and the browser plays that film as its webcam. The receive page is the real one. The simulation covers perspective, defocus, noise, hand movement, exposure time, the rolling shutter and a slow screen. It does not cover autofocus, moiré, reflections, automatic exposure or a phone that gets hot and slows down.
 

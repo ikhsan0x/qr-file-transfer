@@ -1,0 +1,32 @@
+[package]
+name = "qr-file-transfer-packer"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Makes files smaller than deflate can, compiled to WebAssembly"
+
+[workspace]
+members = ["cabac"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+# Exact versions: a file packed by one release has to open in every later one,
+# and neither Lepton nor Preflate promises that across versions.
+[dependencies]
+lepton_jpeg = "=0.5.9"
+ppmd-rust = "=1.6.0"
+preflate-rs = "=0.7.6"
+
+[dev-dependencies]
+flate2 = "1"
+
+[patch.crates-io]
+cabac = { path = "cabac" }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

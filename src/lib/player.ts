@@ -1,15 +1,18 @@
 /** Shows prepared frames at a steady pace. */
 
 import type { SenderReply, SenderRequest } from '../workers/sender.worker.ts';
-import type { FileInfo } from './container.ts';
 import { codecModule } from './modules.ts';
 import type { Layout, Level } from './profiles.ts';
 
 /** Frames drawn ahead, enough to ride out a busy moment. */
 const AHEAD = 4;
 
+export type ReadyFile = Extract<SenderReply, { type: 'ready' }>;
+
 export interface PlayerEvents {
-  ready(info: FileInfo, containerLength: number, compressed: boolean): void;
+  ready(file: ReadyFile): void;
+  /** `sent` is the size after compression, if it came to that. */
+  tooLarge(sent: number | undefined): void;
   layout(layout: Layout, cells: number): void;
   failed(message: string): void;
 }
@@ -64,7 +67,7 @@ export class Player {
     switch (message.type) {
       case 'ready':
         this.#open = true;
-        this.#events.ready(message.info, message.containerLength, message.compressed);
+        this.#events.ready(message);
         if (this.#level) this.#send({ type: 'layout', level: this.#level, aspect: this.#aspect });
         this.#animation = requestAnimationFrame(this.#tick);
         break;
@@ -80,6 +83,9 @@ export class Player {
         if (message.generation !== this.#generation) return;
         this.#requested--;
         this.#frames.push(message.image);
+        break;
+      case 'too-large':
+        this.#events.tooLarge(message.sent);
         break;
       case 'error':
         this.#events.failed(message.message);
