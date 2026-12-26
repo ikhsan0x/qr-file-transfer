@@ -1,0 +1,19 @@
+[package]
+name = "qr-file-transfer-codec"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "RaptorQ fountain code and QR symbol builder for qr-file-transfer, compiled to WebAssembly"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+raptorq = { version = "=2.0.2", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

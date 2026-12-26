@@ -1,0 +1,120 @@
+@font-face {
+  font-family: 'Archivo Variable';
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f3f4f1, #121410);
+  --raised: light-dark(#ffffff, #1d201a);
+  --ink: light-dark(#121410, #f1f3ee);
+  --soft: light-dark(#555a50, #a9afa1);
+  --line: light-dark(#c9cdc3, #3a3f35);
+  --signal: #ffd60a;
+  --on-signal: #121410;
+  --alert: light-dark(#b3261e, #ff9b8f);
+
+  /* One QR module. Spacing and artwork are multiples of it. */
+  --m: 8px;
+
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  min-height: 100dvh;
+  display: grid;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-stretch: 118%;
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 calc(var(--m) * 2.5);
+  border: 2px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+
+button.primary,
+.button.primary {
+  background: var(--signal);
+  color: var(--on-signal);
+  border-color: var(--signal);
+}
+
+button.primary:hover,
+.button.primary:hover {
+  background: color-mix(in srgb, var(--signal) 86%, #000);
+}
+
+button.plain {
+  min-height: 44px;
+  padding: 0 var(--m);
+  border-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid light-dark(#1b4dff, #8fb0ff);
+  outline-offset: 3px;
+}
+
+.soft {
+  color: var(--soft);
+}
+
+.numbers {
+  font-variant-numeric: tabular-nums;
+}

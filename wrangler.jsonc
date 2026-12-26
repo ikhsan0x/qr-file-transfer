@@ -1,0 +1,7 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "qr-file-transfer",
+  "compatibility_date": "2026-12-17",
+  // Static files only, no Worker code runs. Response headers are in public/_headers.
+  "assets": { "directory": "./dist" }
+}
