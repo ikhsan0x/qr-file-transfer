@@ -1,6 +1,6 @@
 # QR file transfer
 
-Sends a file of up to 10 MB from one screen to another device's camera through a stream of changing QR codes. The bytes are inside the codes: there is no server, no pairing and no network connection between the devices, and after the first visit the page also works offline.
+Sends a file from one screen to another device's camera through a stream of changing QR codes. The file is compressed first and may be up to 10 MB after that. The bytes are inside the codes: there is no server, no pairing and no network connection between the devices, and after the first visit the page also works offline.
 
 ## Use it
 
@@ -23,7 +23,18 @@ Measured with the real page in Chromium, which watched a simulated phone camera.
 | 5 Turbo | same codes, 30 per second | 1080p at 60 fps | 36 s |
 | 6 Maximum | 6 largest codes, 20 per second | 4K | about 32 s |
 
-Files that compress well, such as text, go faster because they are compressed first. [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md) has all numbers, the conditions and the commands to repeat them.
+These times are for 10 MB on the screen. Most files need less, because the page opens and repacks them first, without losing a bit:
+
+| File | On screen |
+| --- | --- |
+| Photo (JPG) | about 25% less |
+| Word, Excel or PowerPoint file | about 25 to 55% less |
+| PDF | about 20 to 80% less, scanned pages almost nothing |
+| Screenshot or diagram (PNG) | about 30 to 55% less |
+| Text, JSON, logs, source code | about 75 to 97% less |
+| Video, GIF, APK, photo stored as PNG | nothing beyond ordinary compression |
+
+[docs/MEASUREMENTS.md](docs/MEASUREMENTS.md) has all speeds, the conditions and the commands to repeat them, [docs/COMPRESSION.md](docs/COMPRESSION.md) the compression.
 
 ## What happens to skipped codes
 
@@ -32,7 +43,7 @@ Nothing needs to be repeated. The file is turned into a practically endless supp
 Further safeguards:
 
 - **Per code:** a CRC-32 on top of the QR code's own error correction.
-- **Per file:** a SHA-256 check before the file is offered for saving.
+- **Per file:** a SHA-256 check before the file is offered for saving. A packed file is also unpacked and compared on the sending side before the first code appears.
 - **Two files in view:** every code carries a transfer id, so files never mix.
 - **Closed tab or locked phone:** progress is stored on the receiving device for 7 days. Point the camera at the same file again and it continues.
 - **Speed changed or sender restarted:** symbols have the same size at every level, and a restarted sender continues at a random place, so nothing is lost or repeated.
@@ -41,20 +52,21 @@ Further safeguards:
 ## How it works
 
 ```text
-file > deflate > RaptorQ symbols > packets > QR codes > screen
+file > pack   > RaptorQ symbols > packets > QR codes > screen
                                                           |
-file < inflate < RaptorQ rebuild < packets < QR reader < camera
+file < unpack < RaptorQ rebuild < packets < QR reader < camera
 ```
 
 - `codec/`: Rust crate compiled to WebAssembly. RaptorQ (from the [raptorq](https://github.com/cberner/raptorq) crate), the packet format, a QR encoder that draws six codes in about a millisecond, and a sharpening filter for camera pictures.
-- `src/workers/`: one worker draws frames, up to four read camera frames with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), one collects symbols.
+- `packer/`: second Rust crate, the compression. It opens documents, PDF, PNG and JPG files and packs their contents. When that is not worth the time, the browser's own deflate is used.
+- `src/workers/`: one worker draws frames, up to four read camera frames with [zxing-wasm](https://github.com/Sec-ant/zxing-wasm), one collects symbols, rebuilds the file and unpacks it.
 - `src/components/`: the pages, in Svelte 5, Indonesian and English.
 
 The page's content security policy only allows connections to its own address, so it cannot send a file anywhere.
 
 ## Develop
 
-Needs Node 22.18 or newer. Rust is only needed to change `codec/`.
+Needs Node 22.18 or newer. Rust is only needed to change `codec/` or `packer/`.
 
 ```sh
 npm ci
@@ -63,7 +75,8 @@ npm run check        # types
 npm test             # unit tests, including 10 MB with lost codes
 npx playwright install chromium
 npm run test:e2e     # a filmed transfer in a real browser
-npm run build:wasm   # after changes in codec/
+npm run build:wasm   # after changes in codec/ or packer/
+npm run bench:pack -- photo.jpg report.pdf   # sizes and times for your own files
 ```
 
 A phone only opens its camera on HTTPS, so testing on a phone needs a deployed copy or a tunnel.
@@ -77,7 +90,8 @@ A phone only opens its camera on HTTPS, so testing on a phone needs a deployed c
 
 ## Limits
 
-- One file at a time, up to 10 MB.
+- One file at a time, up to 10 MB after compression and 50 MB before.
+- A receiver that still has the first version of this page stored cannot read packed files. Closing the page and opening it again with a connection updates it.
 - Needs Safari 16.4 or newer, or a current Chrome, Edge or Firefox.
 - The screen flickers quickly, which can be a problem for people with photosensitive epilepsy.
 

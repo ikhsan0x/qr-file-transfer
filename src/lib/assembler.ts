@@ -5,10 +5,10 @@
  */
 
 import { MAX_ESI, symbolCount, SYMBOL_SIZE, type Codec, type Packet } from './codec/codec.ts';
-import { MAX_FILE_SIZE, readInfo, type FileInfo } from './container.ts';
+import { isFromNewerSender, MAX_SENT_SIZE, readInfo, type FileInfo } from './container.ts';
 
 /** Largest container a correct sender can produce. */
-const MAX_LENGTH = MAX_FILE_SIZE + SYMBOL_SIZE;
+const MAX_LENGTH = MAX_SENT_SIZE + SYMBOL_SIZE;
 
 /**
  * With two symbols more than the minimum, RaptorQ fails about once in a million
@@ -25,6 +25,8 @@ export class Assembler {
   received = 0;
   duplicates = 0;
   info: FileInfo | null = null;
+  /** The sender uses a format that this version of the page does not know. */
+  isTooNew = false;
 
   readonly #seen = new Uint8Array((MAX_ESI + 1) / 8);
   #esis: Uint32Array<ArrayBuffer>;
@@ -67,7 +69,10 @@ export class Assembler {
     this.#esis[this.received] = esi;
     this.#symbols.set(symbol, this.received * SYMBOL_SIZE);
     this.received++;
-    if (esi === 0) this.info ??= readInfo(symbol);
+    if (esi === 0) {
+      this.info ??= readInfo(symbol);
+      this.isTooNew = isFromNewerSender(symbol);
+    }
     return true;
   }
 

@@ -14,9 +14,11 @@ const id = {
 
   pick: 'Pilih file',
   drop: 'atau letakkan file di sini',
-  limit: 'Maksimal 10 MB per file',
-  tooLarge: 'File ini {size}. Batasnya 10 MB.',
-  preparing: 'Menyiapkan {name}',
+  limit: 'File dikecilkan otomatis. Batasnya 10 MB setelah dikecilkan.',
+  tooLarge: 'File ini {size}. Yang bisa dikecilkan paling besar 50 MB.',
+  tooLargeSent: 'Setelah dikecilkan, file ini masih {size}. Batasnya 10 MB.',
+  preparing: 'Mengecilkan dan memeriksa {name}',
+  shrunk: 'dikecilkan jadi {size}',
   prepareFailed: 'File ini tidak bisa disiapkan. Pilih file lagi untuk mencoba ulang.',
   openOnPhone: 'Buka halaman terima di perangkat lain',
   openOnPhoneHint: 'Scan QR ini dengan kamera biasa.',
@@ -31,6 +33,7 @@ const id = {
   sendTip: 'Terangkan layar. Kalau penerima tersendat, turunkan kecepatan. Progres penerima tetap tersimpan.',
   tooSmall: 'Layar ini kecil untuk kecepatan ini. Pakai layar penuh atau turunkan satu tingkat.',
   flicker: 'Layar akan berkedip cepat.',
+  needsUpdate: 'Nama file tidak muncul di penerima? Tutup halaman itu, lalu buka lagi dengan internet.',
 
   openCamera: 'Buka kamera',
   opening: 'Membuka kamera',
@@ -45,7 +48,7 @@ const id = {
   left: 'sisa sekitar {time}',
   restored: 'Lanjut dari {percent}% yang sudah tersimpan',
   waitingInfo: 'Membaca nama file',
-  rebuilding: 'Menyusun dan memeriksa file',
+  rebuilding: 'Menyusun, membuka dan memeriksa file',
   advice: {
     aim: 'Arahkan kamera sampai semua QR masuk bingkai.',
     partial: 'Sebagian QR tidak terbaca. Mundur sedikit atau luruskan kamera.',
@@ -69,6 +72,7 @@ const id = {
     insecure: 'Browser hanya membuka kamera di alamat HTTPS.',
     unknown: 'Kamera tidak bisa dibuka. Muat ulang halaman, lalu coba lagi.',
     scanner: 'Pembaca QR tidak bisa dijalankan di browser ini. Perbarui browser, lalu coba lagi.',
+    tooNew: 'Pengirim memakai versi halaman yang lebih baru. Tutup halaman ini, lalu buka lagi dengan internet.',
   },
 };
 
@@ -88,9 +92,11 @@ const en: Texts = {
 
   pick: 'Pick a file',
   drop: 'or drop one here',
-  limit: 'Up to 10 MB per file',
-  tooLarge: 'This file is {size}. The limit is 10 MB.',
-  preparing: 'Preparing {name}',
+  limit: 'Files are made smaller first. The limit is 10 MB after that.',
+  tooLarge: 'This file is {size}. At most 50 MB can be made smaller.',
+  tooLargeSent: 'This file is still {size} after being made smaller. The limit is 10 MB.',
+  preparing: 'Making {name} smaller and checking it',
+  shrunk: 'made smaller to {size}',
   prepareFailed: 'This file could not be prepared. Pick it again to retry.',
   openOnPhone: 'Open the receive page on the other device',
   openOnPhoneHint: 'Scan this code with the normal camera app.',
@@ -105,6 +111,7 @@ const en: Texts = {
   sendTip: 'Turn the brightness up. If the receiver struggles, lower the speed. It keeps its progress.',
   tooSmall: 'This screen is small for this speed. Use full screen or go one step slower.',
   flicker: 'The screen will flicker quickly.',
+  needsUpdate: 'No file name on the receiver? Close that page and open it again with internet.',
 
   openCamera: 'Open camera',
   opening: 'Opening the camera',
@@ -119,7 +126,7 @@ const en: Texts = {
   left: 'about {time} left',
   restored: 'Continuing from the {percent}% saved earlier',
   waitingInfo: 'Reading the file name',
-  rebuilding: 'Rebuilding and checking the file',
+  rebuilding: 'Rebuilding, unpacking and checking the file',
   advice: {
     aim: 'Move the camera until every code is in the frame.',
     partial: 'Some codes are not being read. Step back a little or straighten the camera.',
@@ -143,6 +150,7 @@ const en: Texts = {
     insecure: 'Browsers only open the camera on HTTPS addresses.',
     unknown: 'The camera could not be opened. Reload the page, then try again.',
     scanner: 'The QR reader cannot run in this browser. Update the browser, then try again.',
+    tooNew: 'The sender uses a newer version of this page. Close this page and open it again with internet.',
   },
 };
 

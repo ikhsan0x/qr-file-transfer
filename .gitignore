@@ -1,6 +1,7 @@
 node_modules/
 dist/
 codec/target/
+packer/target/
 .wrangler/
 test-results/
 playwright-report/

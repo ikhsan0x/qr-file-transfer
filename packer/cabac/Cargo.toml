@@ -1,0 +1,9 @@
+# Replaces the crate of the same name from crates.io, which Preflate depends on
+# and whose license (LGPL) would ask for more than this project's other parts do.
+# Written from scratch against the few calls that Preflate makes.
+[package]
+name = "cabac"
+version = "0.15.0"
+edition = "2024"
+publish = false
+description = "Adaptive binary range coder with the interface that preflate-rs expects"

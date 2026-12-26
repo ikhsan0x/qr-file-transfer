@@ -13,7 +13,7 @@
   import ProgressGrid from './ProgressGrid.svelte';
 
   type Stage = 'start' | 'opening' | 'scanning' | 'done';
-  type Problem = CameraError | 'scanner';
+  type Problem = CameraError | 'scanner' | 'tooNew';
 
   interface Result {
     info: FileInfo;
@@ -117,6 +117,7 @@
         samples = [];
         notify('damaged');
       },
+      tooNew: () => fail('tooNew'),
       done: finish,
       failed(error) {
         console.error(error);

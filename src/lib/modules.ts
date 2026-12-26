@@ -1,7 +1,8 @@
-/** Compiles each WebAssembly file once and shares it with every worker. */
+/** Compiles each WebAssembly file once. The page shares the first two with every worker. */
 
 import readerUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 import codecUrl from './codec/codec.wasm?url';
+import packerUrl from './packer/packer.wasm?url';
 
 const cache = new Map<string, Promise<WebAssembly.Module>>();
 
@@ -21,3 +22,5 @@ function compile(url: string): Promise<WebAssembly.Module> {
 
 export const codecModule = () => compile(codecUrl);
 export const readerModule = () => compile(readerUrl);
+/** Loaded by the workers themselves, because many files do not need it. */
+export const packerModule = () => compile(packerUrl);

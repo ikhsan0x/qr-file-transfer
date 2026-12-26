@@ -1,7 +1,8 @@
 /** Packs the file and draws frames ahead of time, away from the UI thread. */
 
 import { Codec, type PacketSender } from '../lib/codec/codec.ts';
-import { packContainer, type FileInfo } from '../lib/container.ts';
+import { packContainer, TooLarge, type FileInfo } from '../lib/container.ts';
+import { packerModule } from '../lib/modules.ts';
 import { cellsFor, chooseLayout, GAP, Schedule, type Layout, type Level } from '../lib/profiles.ts';
 import type { WorkerScope } from '../lib/worker-scope.ts';
 
@@ -11,9 +12,10 @@ export type SenderRequest =
   | { type: 'draw'; buffer?: ArrayBuffer };
 
 export type SenderReply =
-  | { type: 'ready'; info: FileInfo; containerLength: number; compressed: boolean }
+  | { type: 'ready'; info: FileInfo; containerLength: number; compressed: boolean; needsUpdate: boolean }
   | { type: 'layout'; layout: Layout; cells: number; generation: number }
   | { type: 'frame'; image: ImageData; generation: number }
+  | { type: 'too-large'; sent: number | undefined }
   | { type: 'error'; message: string };
 
 const scope = self as unknown as WorkerScope<SenderRequest, SenderReply>;
@@ -29,11 +31,12 @@ let generation = 0;
 async function open(module: WebAssembly.Module, file: File): Promise<void> {
   const info = { name: file.name, type: file.type, size: file.size };
   const [codec, bytes] = await Promise.all([Codec.load(module), file.arrayBuffer()]);
-  const container = await packContainer(info, new Uint8Array(bytes));
+  const container = await packContainer(info, new Uint8Array(bytes), packerModule);
   sender = codec.createSender(container.bytes, container.transferId);
   containerLength = container.bytes.length;
   schedule = new Schedule(containerLength);
-  reply({ type: 'ready', info, containerLength, compressed: container.compressed });
+  const { compressed, needsUpdate } = container;
+  reply({ type: 'ready', info, containerLength, compressed, needsUpdate });
 }
 
 function draw(buffer?: ArrayBuffer): void {
@@ -74,6 +77,7 @@ scope.onmessage = async ({ data }: MessageEvent<SenderRequest>) => {
       draw(data.buffer);
     }
   } catch (error) {
-    reply({ type: 'error', message: String(error) });
+    if (error instanceof TooLarge) reply({ type: 'too-large', sent: error.sent });
+    else reply({ type: 'error', message: String(error) });
   }
 };
