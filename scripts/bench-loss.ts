@@ -6,10 +6,10 @@
  */
 
 import { Assembler } from '../src/lib/assembler.ts';
-import { MAX_FILE_SIZE, packContainer, unpackContainer } from '../src/lib/container.ts';
+import { MAX_SENT_SIZE, packContainer, unpackContainer } from '../src/lib/container.ts';
 import { LEVELS, Schedule } from '../src/lib/profiles.ts';
 import { randomFrom } from './camera.ts';
-import { loadCodec, testFile } from './film.ts';
+import { loadCodec, loadPacker, testFile } from './film.ts';
 
 const codec = await loadCodec();
 const level = LEVELS[3];
@@ -17,7 +17,7 @@ const sizes: [string, number][] = [
   ['1 KB', 1024],
   ['100 KB', 100 * 1024],
   ['1 MB', 1024 * 1024],
-  ['10 MB', MAX_FILE_SIZE],
+  ['10 MB', MAX_SENT_SIZE],
 ];
 const random = randomFrom(2026);
 
@@ -59,7 +59,7 @@ for (const [name, bytes] of sizes) {
       rebuilt = assembler.rebuild(codec);
       milliseconds = performance.now() - start;
     }
-    const result = await unpackContainer(rebuilt);
+    const result = await unpackContainer(rebuilt, loadPacker);
     const intact = typeof result === 'object' && Buffer.compare(result.file, file) === 0;
     if (!intact) process.exitCode = 1;
     console.log(

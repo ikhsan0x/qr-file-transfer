@@ -1,9 +1,9 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import { MAX_FILE_SIZE, type FileInfo } from '../lib/container.ts';
+  import { MAX_FILE_SIZE } from '../lib/container.ts';
   import { symbolCount, SYMBOL_SIZE } from '../lib/codec/codec.ts';
   import { fill, formatBytes, formatTime, i18n } from '../lib/i18n.svelte.ts';
-  import { Player } from '../lib/player.ts';
+  import { Player, type ReadyFile } from '../lib/player.ts';
   import { cellsFor, DEFAULT_LEVEL, LEVELS, levelRate, type Layout } from '../lib/profiles.ts';
   import { keepAwake } from '../lib/wake-lock.ts';
   import SiteCode from './SiteCode.svelte';
@@ -12,10 +12,9 @@
 
   const t = $derived(i18n.t);
   let stage = $state<Stage>('pick');
-  let problem = $state<{ kind: 'size'; bytes: number } | { kind: 'failed' }>();
+  let problem = $state<{ kind: 'tooLarge' | 'tooLargeSent'; bytes: number } | { kind: 'failed' }>();
   let file = $state<File>();
-  let info = $state<FileInfo>();
-  let containerLength = $state(0);
+  let ready = $state.raw<ReadyFile>();
   let levelIndex = $state(DEFAULT_LEVEL);
   let layout = $state<Layout>();
   let paused = $state(false);
@@ -29,6 +28,7 @@
   let player = $state.raw<Player>();
   let release: (() => void) | undefined;
 
+  const containerLength = $derived(ready?.containerLength ?? 0);
   const level = $derived(LEVELS[levelIndex]);
   const rate = $derived(levelRate(level, cellsFor(level, containerLength)));
   const seconds = $derived(((symbolCount(containerLength) + 2) * SYMBOL_SIZE) / rate);
@@ -48,7 +48,7 @@
     const chosen = files?.[0];
     if (!chosen) return;
     if (chosen.size > MAX_FILE_SIZE) {
-      problem = { kind: 'size', bytes: chosen.size };
+      problem = { kind: 'tooLarge', bytes: chosen.size };
       return;
     }
     problem = undefined;
@@ -60,10 +60,14 @@
   $effect(() => {
     if (!canvas || !file) return;
     const started = new Player(canvas, {
-      ready(ready, length) {
-        info = ready;
-        containerLength = length;
+      ready(next) {
+        ready = next;
         stage = 'playing';
+      },
+      tooLarge(sent) {
+        const bytes = sent ?? file!.size;
+        stop();
+        problem = { kind: sent ? 'tooLargeSent' : 'tooLarge', bytes };
       },
       layout(next) {
         layout = next;
@@ -89,6 +93,7 @@
   function stop() {
     if (document.fullscreenElement) void document.exitFullscreen();
     file = undefined;
+    ready = undefined;
     layout = undefined;
     paused = false;
     stage = 'pick';
@@ -134,7 +139,7 @@
     </label>
     {#if problem}
       <p class="problem" role="alert">
-        {problem.kind === 'size' ? fill(t.tooLarge, { size: formatBytes(problem.bytes) }) : t.prepareFailed}
+        {problem.kind === 'failed' ? t.prepareFailed : fill(t[problem.kind], { size: formatBytes(problem.bytes) })}
       </p>
     {/if}
     <SiteCode />
@@ -156,10 +161,11 @@
 
     <div class="controls">
       <div class="about">
-        <strong class="name">{info?.name ?? file?.name}</strong>
+        <strong class="name">{file?.name}</strong>
         <span class="numbers soft">
-          {formatBytes(info?.size ?? file?.size ?? 0)}
-          {#if stage === 'playing'}
+          {formatBytes(file?.size ?? 0)}
+          {#if ready}
+            {#if ready.compressed}{fill(t.shrunk, { size: formatBytes(containerLength) })}{/if}
             · {fill(t.estimate, { time: formatTime(seconds) })} · {fill(t.rate, { rate: formatBytes(rate) })}
           {/if}
         </span>
@@ -182,7 +188,10 @@
         {/if}
         <button onclick={stop}>{t.stop}</button>
       </div>
-      <p class="tip soft">{layout && scale < 2 ? t.tooSmall : `${t.sendTip} ${t.flicker}`}</p>
+      <p class="tip soft">
+        {layout && scale < 2 ? t.tooSmall : `${t.sendTip} ${t.flicker}`}
+        {#if ready?.needsUpdate}{t.needsUpdate}{/if}
+      </p>
     </div>
   </div>
 {/if}

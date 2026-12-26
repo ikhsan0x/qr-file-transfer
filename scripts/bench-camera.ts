@@ -5,6 +5,8 @@
  *   npm run bench:camera                   every level, 12 seconds each
  *   npm run bench:camera -- --full 3       one complete 10 MB transfer at level 3
  *   npm run bench:camera -- --camera 60    1080p at 60 fps, also: 30, 4k, dim
+ *   npm run bench:camera -- --full 3 --file photo.jpg [--deflate]
+ *                                          a file of yours, packed or as before
  *
  * The browser decodes the film on the same processor that runs the page, so a
  * phone has less to do here than this machine has.
@@ -15,14 +17,20 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { SYMBOL_SIZE, symbolCount } from '../src/lib/codec/codec.ts';
-import { MAX_FILE_SIZE } from '../src/lib/container.ts';
+import { MAX_SENT_SIZE } from '../src/lib/container.ts';
 import { LEVELS, levelRate } from '../src/lib/profiles.ts';
 import { launch, SITE } from '../tests/e2e/browser.ts';
 import { PHONE_30, PHONE_4K, PHONE_60, PHONE_DIM } from './camera.ts';
-import { film } from './film.ts';
+import { film, filmContainer } from './film.ts';
 
 const { values } = parseArgs({
-  options: { full: { type: 'string' }, camera: { type: 'string', default: '30' }, levels: { type: 'string' } },
+  options: {
+    full: { type: 'string' },
+    camera: { type: 'string', default: '30' },
+    levels: { type: 'string' },
+    file: { type: 'string' },
+    deflate: { type: 'boolean' },
+  },
 });
 const cameras = { '30': PHONE_30, '60': PHONE_60, '4k': PHONE_4K, dim: PHONE_DIM };
 const camera = cameras[values.camera as keyof typeof cameras];
@@ -65,9 +73,13 @@ function watchWorkers(): void {
   };
 }
 
+function source(bytes: number) {
+  return { bytes, name: 'bench.bin', seed: 11, file: values.file, deflateOnly: values.deflate };
+}
+
 async function measure(level: number, bytes: number, seconds: number, full: boolean): Promise<Result> {
   const path = join(tmpdir(), `bench-${process.pid}-${level}.y4m`);
-  await film({ path, bytes, name: 'bench.bin', seed: 11, level, settings: camera, seconds });
+  await film({ ...source(bytes), path, level, settings: camera, seconds });
   const browser = await launch(path);
   try {
     const page = await browser.newPage({ locale: 'en-US' });
@@ -97,12 +109,13 @@ async function measure(level: number, bytes: number, seconds: number, full: bool
 console.log(`Camera ${values.camera}: ${camera.width}x${camera.height} at ${camera.fps} fps`);
 if (values.full !== undefined) {
   const level = Number(values.full) - 1;
-  const expected = MAX_FILE_SIZE / levelRate(LEVELS[level]);
-  const result = await measure(level, MAX_FILE_SIZE, expected * 1.6, true);
-  const rate = MAX_FILE_SIZE / 1024 / result.finishedAfter!;
+  const film = { ...source(MAX_SENT_SIZE), path: '', level, settings: camera, seconds: 0 };
+  const { length } = (await filmContainer(film)).bytes;
+  const result = await measure(level, MAX_SENT_SIZE, (length / levelRate(LEVELS[level])) * 1.6 + 2, true);
+  const rate = length / 1024 / result.finishedAfter!;
   console.log(
-    `level ${level + 1}: 10 MB in ${result.finishedAfter!.toFixed(1)} s, ${rate.toFixed(0)} KB/s,`,
-    `${result.received} of at least ${symbolCount(MAX_FILE_SIZE)} symbols, ${result.scanMs.toFixed(0)} ms per frame`,
+    `level ${level + 1}: ${(length / 1024 / 1024).toFixed(2)} MB on screen in ${result.finishedAfter!.toFixed(1)} s, ${rate.toFixed(0)} KB/s,`,
+    `${result.received} of at least ${symbolCount(length)} symbols, ${result.scanMs.toFixed(0)} ms per frame`,
   );
 } else {
   const chosen = values.levels?.split(',').map((level) => Number(level) - 1) ?? LEVELS.map((_, i) => i);
@@ -114,7 +127,7 @@ if (values.full !== undefined) {
     const best = levelRate(level) / 1024;
     console.log(
       `level ${index + 1}: ${rate.toFixed(0)} KB/s of ${best.toFixed(0)} shown (${((rate / best) * 100).toFixed(0)}%),`,
-      `10 MB in about ${(MAX_FILE_SIZE / 1024 / rate).toFixed(0)} s,`,
+      `10 MB in about ${(MAX_SENT_SIZE / 1024 / rate).toFixed(0)} s,`,
       `${(frames / seconds).toFixed(0)} frames/s, ${(codes / frames).toFixed(1)} codes each, ${scanMs.toFixed(0)} ms per frame`,
     );
   }

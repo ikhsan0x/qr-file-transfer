@@ -3,9 +3,10 @@
 import { closeSync, openSync, readFileSync, writeSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
 import { Codec } from '../src/lib/codec/codec.ts';
-import { packContainer } from '../src/lib/container.ts';
+import { packContainer, type Container } from '../src/lib/container.ts';
 import { cellsFor, chooseLayout, LEVELS, Schedule } from '../src/lib/profiles.ts';
 import { Camera, randomFrom, screenOf, type CameraSettings } from './camera.ts';
 
@@ -13,6 +14,10 @@ export interface Film {
   path: string;
   /** Size of the random test file. */
   bytes: number;
+  /** Films this file instead. */
+  file?: string;
+  /** Sends it as the first version of the page did, for comparison. */
+  deflateOnly?: boolean;
   name: string;
   seed: number;
   /** Index into LEVELS. */
@@ -24,6 +29,30 @@ export interface Film {
 export async function loadCodec(): Promise<Codec> {
   const file = new URL('../src/lib/codec/codec.wasm', import.meta.url);
   return Codec.load(await WebAssembly.compile(readFileSync(file)));
+}
+
+let packer: Promise<WebAssembly.Module> | undefined;
+
+export function loadPacker(): Promise<WebAssembly.Module> {
+  packer ??= WebAssembly.compile(readFileSync(new URL('../src/lib/packer/packer.wasm', import.meta.url)));
+  return packer;
+}
+
+/** Lines of text with some variety, like a log or a table. */
+export function testText(bytes: number, seed: number): Uint8Array<ArrayBuffer> {
+  const random = randomFrom(seed);
+  const words = ['suhu', 'ruang', 'server', 'normal', 'pintu', 'terbuka', 'periksa', 'selesai'];
+  let text = '';
+  for (let line = 0; text.length < bytes; line++) {
+    const word = () => words[Math.floor(random() * words.length)];
+    text += `${line};${word()} ${word()};${(random() * 100).toFixed(1)};${word()}\n`;
+  }
+  return new TextEncoder().encode(text.slice(0, bytes));
+}
+
+/** A file that is compressed already, as most documents are. */
+export function testDocument(textBytes: number, seed: number): Uint8Array<ArrayBuffer> {
+  return new Uint8Array(gzipSync(testText(textBytes, seed)));
 }
 
 /** Random bytes do not compress, so sizes and speeds are not flattered. */
@@ -55,11 +84,16 @@ export async function film(film: Film): Promise<void> {
   );
 }
 
+/** What the sender would show for this film. */
+export function filmContainer({ file, bytes, seed, name, deflateOnly }: Film): Promise<Container> {
+  const data = file ? new Uint8Array(readFileSync(file)) : testFile(bytes, seed);
+  return packContainer({ name, type: '', size: data.length }, data, deflateOnly ? undefined : loadPacker);
+}
+
 async function filmPart(film: Film, from: number, to: number, offset: number): Promise<void> {
   const { settings, seed } = film;
   const level = LEVELS[film.level];
-  const data = testFile(film.bytes, seed);
-  const container = await packContainer({ name: film.name, type: '', size: data.length }, data);
+  const container = await filmContainer(film);
   const layout = chooseLayout(level, cellsFor(level, container.bytes.length), settings.width / settings.height);
   const sender = (await loadCodec()).createSender(container.bytes, container.transferId);
   const camera = new Camera(settings, layout, seed + from + 1);

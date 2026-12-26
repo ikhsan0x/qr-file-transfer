@@ -39,5 +39,7 @@ jobs:
       # rust-toolchain.toml picks the version, rustup installs it on first use.
       - run: cargo test --release --locked
         working-directory: codec
+      - run: cargo test --release --locked --workspace
+        working-directory: packer
       - name: The committed WebAssembly matches its source
         run: node scripts/build-wasm.ts --check
